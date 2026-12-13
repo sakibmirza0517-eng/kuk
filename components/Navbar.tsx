@@ -1,222 +1,191 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 
-// 👇 SIRF TUMHARA ADMIN EMAIL
 const ADMIN_EMAIL = "sakibmirza.05.17@gmail.com";
 
 const branches = [
-  { id: "cse", name: "CSE" },
-  { id: "mechanical", name: "ME" },
-  { id: "electrical", name: "EE" },
-  { id: "civil", name: "CE" },
-  { id: "electronics", name: "ECE" },
+  { id: "cse", name: "Computer Science (CSE)" },
+  { id: "me", name: "Mechanical (ME)" },
+  { id: "ee", name: "Electrical (EE)" },
+  { id: "ce", name: "Civil (CE)" },
+  { id: "ece", name: "Electronics (ECE)" },
 ];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [branchesOpen, setBranchesOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const { user, logOut } = useAuth();
 
-  // 👇 ADMIN CHECK (case-insensitive)
-  const isAdmin = (user?.email || "").toLowerCase().trim() === ADMIN_EMAIL;
+  const isAdmin =
+    (user?.email || "").toLowerCase().trim() ===
+    ADMIN_EMAIL.toLowerCase();
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const closeMobile = () => setMobileOpen(false);
 
   const handleLogout = async () => {
     await logOut();
-    setMobileOpen(false);
+    closeMobile();
   };
 
   return (
-    <header
-      className={`sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b transition-all duration-300 ${
-        scrolled ? "border-slate-200 dark:border-slate-800 shadow-sm" : "border-transparent"
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center">
-            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-          </div>
-          <span className="text-lg font-bold text-slate-900 dark:text-white">KUK Tech Notes</span>
-        </Link>
-
-        {/* ===== Desktop Menu ===== */}
-        <nav className="hidden md:flex items-center gap-6">
-          <Link href="/" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
-            Home
-          </Link>
-
-          {/* Branches Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setBranchesOpen(!branchesOpen)}
-              className="flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              Branches
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+    <header className="sticky top-0 z-50 shadow-md">
+      {/* Main brand header */}
+      <div className="bg-[#123b73] text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 md:px-6 md:py-5">
+          <Link href="/" className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#f8bd35] bg-white text-[#123b73]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6">
+                <path d="M3 7 12 3l9 4-9 4-9-4Z" />
+                <path d="M6 10v5c4 3 8 3 12 0v-5M21 8v6" />
               </svg>
-            </button>
-            {branchesOpen && (
-              <div className="absolute left-0 mt-3 w-44 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg overflow-hidden">
-                {branches.map((b) => (
-                  <Link
-                    key={b.id}
-                    href={`/${b.id}`}
-                    onClick={() => setBranchesOpen(false)}
-                    className="block px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-slate-700 hover:text-teal-700 dark:hover:text-teal-400 transition-colors"
-                  >
-                    {b.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <Link href="/contact" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
-            Contact
-          </Link>
-
-          <ThemeToggle />
-
-          {/* 👇 Logged-in state */}
-          {user ? (
-            <div className="flex items-center gap-3">
-              <Link href="/dashboard" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
-                Dashboard
-              </Link>
-
-              {/* 🛡️ ADMIN BUTTON — sirf admin email ko dikhega */}
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 dark:bg-teal-900/40 border border-teal-200 dark:border-teal-800 text-sm font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                  </svg>
-                  Admin
-                </Link>
-              )}
-
-              {user.photoURL && (
-                <img src={user.photoURL} alt="" className="w-8 h-8 rounded-full border-2 border-teal-500" />
-              )}
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 rounded-full border-2 border-slate-900 dark:border-white text-sm font-semibold text-slate-900 dark:text-white hover:bg-slate-900 hover:text-white dark:hover:bg-white dark:hover:text-slate-900 transition-all cursor-pointer"
-              >
-                Logout
-              </button>
             </div>
-          ) : (
-            <Link
-              href="/login"
-              className="px-5 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-800 dark:hover:bg-slate-100 transition-all hover:-translate-y-0.5"
-            >
-              Get Started
-            </Link>
-          )}
-        </nav>
+            <div className="min-w-0">
+              <span className="block truncate text-xl font-extrabold sm:text-2xl">
+                KUK Tech Notes
+              </span>
+              <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.18em] text-blue-100 sm:text-xs">
+                Your University Study Companion
+              </span>
+            </div>
+          </Link>
 
-        {/* ===== Mobile: Toggle + Hamburger ===== */}
-        <div className="flex md:hidden items-center gap-2">
-          <ThemeToggle />
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Menu"
-            className="text-slate-700 dark:text-slate-300 cursor-pointer"
-          >
-            {mobileOpen ? (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+          <div className="hidden items-center gap-3 md:flex">
+            <ThemeToggle />
+
+            {user ? (
+              <>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="rounded-md border border-[#f8bd35] px-4 py-2 text-xs font-bold text-[#ffcf63] hover:bg-[#f8bd35] hover:text-[#09234b]"
+                  >
+                    Admin Panel
+                  </Link>
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="rounded-md bg-[#f8bd35] px-5 py-2.5 text-xs font-extrabold text-[#182c48] hover:bg-[#ffd36c]"
+                >
+                  Logout
+                </button>
+              </>
             ) : (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              <Link
+                href="/login"
+                className="rounded-md bg-[#f8bd35] px-5 py-2.5 text-xs font-extrabold text-[#182c48] hover:bg-[#ffd36c]"
+              >
+                Student Login
+              </Link>
             )}
-          </button>
+          </div>
+
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+            <button
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle navigation"
+              className="rounded-md border border-white/30 p-2"
+            >
+              {mobileOpen ? "✕" : "☰"}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ===== Mobile Menu ===== */}
-      {mobileOpen && (
-        <nav className="md:hidden bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 py-4 space-y-3">
-          <Link href="/" onClick={() => setMobileOpen(false)} className="block font-medium text-slate-700 dark:text-slate-300">
-            Home
+      {/* Navigation bar */}
+      <nav className="hidden border-b border-[#071b38] bg-[#081f42] text-white md:block">
+        <div className="mx-auto flex max-w-7xl items-stretch px-4">
+          <Link href="/" className="border-r border-white/10 px-6 py-3 text-xs font-bold hover:bg-[#17477f] hover:text-[#ffd05a]">
+            HOME
           </Link>
 
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">Branches</p>
-            <div className="grid grid-cols-2 gap-2">
-              {branches.map((b) => (
+          <div className="group relative">
+            <button
+              onClick={() => setBranchesOpen((v) => !v)}
+              className="flex h-full items-center gap-2 border-r border-white/10 px-6 py-3 text-xs font-bold hover:bg-[#17477f] hover:text-[#ffd05a]"
+            >
+              BRANCHES <span>⌄</span>
+            </button>
+
+            <div className={`${branchesOpen ? "block" : "hidden group-hover:block"} absolute left-0 top-full z-50 w-60 border border-slate-200 bg-white py-1 text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white`}>
+              {branches.map((branch) => (
                 <Link
-                  key={b.id}
-                  href={`/${b.id}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-300 text-center"
+                  key={branch.id}
+                  href={`/${branch.id}`}
+                  onClick={() => setBranchesOpen(false)}
+                  className="block px-4 py-3 text-xs font-semibold hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-slate-800"
                 >
-                  {b.name}
+                  {branch.name}
                 </Link>
               ))}
             </div>
           </div>
 
-          <Link href="/contact" onClick={() => setMobileOpen(false)} className="block font-medium text-slate-700 dark:text-slate-300">
-            Contact
+          <Link href="/search" className="border-r border-white/10 px-6 py-3 text-xs font-bold hover:bg-[#17477f] hover:text-[#ffd05a]">
+            STUDY MATERIAL
+          </Link>
+          <Link href="/contact" className="border-r border-white/10 px-6 py-3 text-xs font-bold hover:bg-[#17477f] hover:text-[#ffd05a]">
+            CONTACT
           </Link>
 
-          {user ? (
-            <>
-              <Link
-                href="/dashboard"
-                onClick={() => setMobileOpen(false)}
-                className="block text-center px-4 py-2.5 rounded-full bg-teal-600 text-white font-semibold"
-              >
-                Dashboard
-              </Link>
+          <div className="ml-auto flex items-center px-4 text-[11px] text-blue-100">
+            Learn • Prepare • Succeed
+          </div>
+        </div>
+      </nav>
 
-              {/* 🛡️ ADMIN — mobile */}
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileOpen(false)}
-                  className="block text-center px-4 py-2.5 rounded-full bg-teal-50 dark:bg-teal-900/40 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 font-semibold"
-                >
-                  🛡️ Admin Panel
-                </Link>
-              )}
-
-              <button
-                onClick={handleLogout}
-                className="w-full text-center px-4 py-2.5 rounded-full border-2 border-slate-900 dark:border-white font-semibold text-slate-900 dark:text-white cursor-pointer"
-              >
-                Logout
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="block text-center px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold"
-            >
-              Get Started
+      {/* Mobile menu */}
+      {mobileOpen && (
+        <nav className="border-t border-white/10 bg-[#09234b] px-4 py-3 text-white md:hidden">
+          <div className="grid gap-1">
+            <Link href="/" onClick={closeMobile} className="rounded px-3 py-3 text-sm hover:bg-white/10">
+              Home
             </Link>
-          )}
+            <Link href="/search" onClick={closeMobile} className="rounded px-3 py-3 text-sm hover:bg-white/10">
+              Study Material
+            </Link>
+            <p className="px-3 pt-3 text-[10px] font-bold tracking-widest text-[#f8bd35]">
+              BRANCHES
+            </p>
+            {branches.map((branch) => (
+              <Link
+                key={branch.id}
+                href={`/${branch.id}`}
+                onClick={closeMobile}
+                className="rounded px-3 py-2 text-sm text-blue-100 hover:bg-white/10"
+              >
+                {branch.name}
+              </Link>
+            ))}
+            <Link href="/contact" onClick={closeMobile} className="rounded px-3 py-3 text-sm hover:bg-white/10">
+              Contact
+            </Link>
+
+            {user ? (
+              <>
+                <Link href="/dashboard" onClick={closeMobile} className="rounded px-3 py-3 text-sm hover:bg-white/10">
+                  My Dashboard
+                </Link>
+                {isAdmin && (
+                  <Link href="/admin" onClick={closeMobile} className="rounded px-3 py-3 text-sm text-[#ffd36c] hover:bg-white/10">
+                    Admin Panel
+                  </Link>
+                )}
+                <button onClick={handleLogout} className="mt-2 rounded bg-[#f8bd35] px-3 py-3 text-sm font-extrabold text-[#09234b]">
+                  Logout
+                </button>
+              </>
+            ) : (
+              <Link href="/login" onClick={closeMobile} className="mt-2 rounded bg-[#f8bd35] px-3 py-3 text-center text-sm font-extrabold text-[#09234b]">
+                Student Login
+              </Link>
+            )}
+          </div>
         </nav>
       )}
     </header>
