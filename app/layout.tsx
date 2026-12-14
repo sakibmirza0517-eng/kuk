@@ -11,7 +11,11 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "KUK Tech Notes",
-  description: "Kurukshetra University B.Tech Study Resources",
+  description:
+    "Kurukshetra University B.Tech Study Resources, Notes, Syllabus and Previous Year Question Papers.",
+  verification: {
+    google: "0_vfKKyTXEE715PuhJf0pEBeoV8lm1xwOkaVgfbMaJs",
+  },
 };
 
 const themeScript = `
