@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+
 import Navbar from "@/components/Navbar";
 import VisitorTracker from "@/components/VisitorTracker";
 import { AuthProvider } from "@/context/AuthContext";
@@ -13,13 +14,34 @@ export const metadata: Metadata = {
   description: "Kurukshetra University B.Tech Study Resources",
 };
 
+const themeScript = `
+(function () {
+  try {
+    const savedTheme = localStorage.getItem("theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    const shouldUseDark =
+      savedTheme === "dark" ||
+      (savedTheme !== "light" && prefersDark);
+
+    document.documentElement.classList.toggle("dark", shouldUseDark);
+  } catch (error) {
+    document.documentElement.classList.remove("dark");
+  }
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+
       <body className={inter.className}>
         <AuthProvider>
           <VisitorTracker />
