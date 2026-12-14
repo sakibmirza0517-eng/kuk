@@ -1,4 +1,8 @@
 
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import type { SearchResource } from "@/lib/resources";
 
 function ResourceIcon({ type }: { type: SearchResource["type"] }) {
@@ -54,12 +58,30 @@ export default function ResourceCard({
   resource: SearchResource;
 }) {
   const visual = visualStyles[resource.type];
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  const loginUrl = `/login?resourceId=${encodeURIComponent(resource.id)}`;
+
+  function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (loading) {
+      event.preventDefault();
+      return;
+    }
+
+    if (!user) {
+      event.preventDefault();
+      router.push(loginUrl);
+    }
+    // Logged-in users follow the original Google Drive link.
+  }
 
   return (
     <a
-      href={resource.url}
-      target="_blank"
-      rel="noopener noreferrer"
+      href={user ? resource.url : loginUrl}
+      target={user ? "_blank" : undefined}
+      rel={user ? "noopener noreferrer" : undefined}
+      onClick={handleClick}
       className="group flex h-full flex-col border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#d6a52e] hover:shadow-lg dark:border-slate-700 dark:bg-slate-900"
     >
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
@@ -91,10 +113,10 @@ export default function ResourceCard({
 
       <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 dark:border-slate-700">
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Open resource
+          {loading ? "Checking login..." : user ? "Open resource" : "Login to access"}
         </span>
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#123b73] text-lg text-white transition group-hover:bg-[#f2b632] group-hover:text-[#09234b]">
-          ↗
+          {user ? "↗" : "→"}
         </span>
       </div>
     </a>

@@ -3,11 +3,18 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { allResources, type ResourceType } from "@/lib/resources";
+import {
+  allResources,
+  subjectsData,
+  type ResourceType,
+} from "@/lib/resources";
 import ResourceCard from "@/components/ResourceCard";
 
 type SemesterFilter = "all" | "sem1" | "sem2";
 type TypeFilter = "all" | ResourceType;
+
+const allSubjects = Object.values(subjectsData).flat();
+const featuredSubjects = allSubjects.slice(0, 4);
 
 const categories: {
   type: ResourceType;
@@ -36,11 +43,40 @@ const categories: {
 ];
 
 const aliases: Record<string, string[]> = {
-  MAS101: ["math", "maths", "mathematics", "math 1", "math-1", "math1", "calculus", "algebra"],
-  MAS201: ["math", "maths", "mathematics", "math 2", "math-2", "math2", "calculus", "algebra"],
-  CSE101: ["python", "programming", "coding", "pps", "computer programming"],
+  MAS101: [
+    "math",
+    "maths",
+    "mathematics",
+    "math 1",
+    "math-1",
+    "math1",
+    "calculus",
+    "algebra",
+  ],
+  MAS201: [
+    "math",
+    "maths",
+    "mathematics",
+    "math 2",
+    "math-2",
+    "math2",
+    "calculus",
+    "algebra",
+  ],
+  CSE101: [
+    "python",
+    "programming",
+    "coding",
+    "pps",
+    "computer programming",
+  ],
   SP101: ["physics", "engineering physics", "semiconductor"],
-  BEE101: ["electrical", "beee", "basic electrical", "electrical engineering"],
+  BEE101: [
+    "electrical",
+    "beee",
+    "basic electrical",
+    "electrical engineering",
+  ],
   CHE101: ["chemistry", "engineering chemistry"],
   BIO101: ["biology", "engineering biology"],
   ENG101: ["english", "communication skills"],
@@ -59,6 +95,7 @@ function matchesSearch(
   if (!query.trim()) return true;
 
   const q = normalize(query);
+
   const fields = normalize(
     [
       resource.title,
@@ -88,13 +125,20 @@ function matchesSearch(
   }
 
   const words = q.split(" ").filter(Boolean);
+
   return words.every((word) => fields.includes(word));
 }
 
 function CategoryIcon({ type }: { type: ResourceType }) {
   if (type === "notes") {
     return (
-      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-8 w-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      >
         <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
         <path d="M14 3v5h5M8 12h8M8 16h8" />
       </svg>
@@ -103,7 +147,13 @@ function CategoryIcon({ type }: { type: ResourceType }) {
 
   if (type === "syllabus") {
     return (
-      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-8 w-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      >
         <rect x="4" y="3" width="16" height="18" rx="2" />
         <path d="m8 9 1.5 1.5L12 8M14 9h3M8 15l1.5 1.5L12 14M14 15h3" />
       </svg>
@@ -111,7 +161,13 @@ function CategoryIcon({ type }: { type: ResourceType }) {
   }
 
   return (
-    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <svg
+      viewBox="0 0 24 24"
+      className="h-8 w-8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
       <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-4-8 4V5a2 2 0 0 1 2-2Z" />
       <path d="M8 8h8M8 11h8" />
     </svg>
@@ -124,13 +180,16 @@ export default function HomePage() {
   const [semesterFilter, setSemesterFilter] =
     useState<SemesterFilter>("all");
   const [searchSubmitted, setSearchSubmitted] = useState(false);
+  const [showAllSubjects, setShowAllSubjects] = useState(false);
 
   const filteredResources = useMemo(() => {
     return allResources.filter((resource) => {
       const matchesType =
         typeFilter === "all" || resource.type === typeFilter;
+
       const matchesSemester =
-        semesterFilter === "all" || resource.semester === semesterFilter;
+        semesterFilter === "all" ||
+        resource.semester === semesterFilter;
 
       return (
         matchesType &&
@@ -146,8 +205,22 @@ export default function HomePage() {
     typeFilter !== "all" ||
     semesterFilter !== "all";
 
+  const displayedSubjects = showAllSubjects
+    ? allSubjects
+    : featuredSubjects;
+
+  const visibleResources =
+    showResults || showAllSubjects
+      ? filteredResources
+      : filteredResources.filter((resource) =>
+          featuredSubjects.some(
+            (subject) => subject.id === resource.subjectId
+          )
+        );
+
   function scrollToResults() {
     setSearchSubmitted(true);
+
     document.getElementById("resource-results")?.scrollIntoView({
       behavior: "smooth",
       block: "start",
@@ -159,11 +232,40 @@ export default function HomePage() {
     setTypeFilter("all");
     setSemesterFilter("all");
     setSearchSubmitted(false);
+    setShowAllSubjects(false);
   }
 
   function chooseCategory(type: ResourceType) {
     setTypeFilter(type);
     setSemesterFilter("all");
+    setQuery("");
+    setSearchSubmitted(true);
+
+    setTimeout(() => {
+      document.getElementById("resource-results")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 0);
+  }
+
+  function chooseSubject(subjectName: string) {
+    setQuery(subjectName);
+    setTypeFilter("all");
+    setSemesterFilter("all");
+    setSearchSubmitted(true);
+
+    setTimeout(() => {
+      document.getElementById("resource-results")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 0);
+  }
+
+  function chooseSemester(semester: SemesterFilter) {
+    setSemesterFilter(semester);
+    setTypeFilter("all");
     setQuery("");
     setSearchSubmitted(true);
 
@@ -184,6 +286,7 @@ export default function HomePage() {
           alt="University campus"
           className="absolute inset-0 h-full w-full object-cover"
         />
+
         <div className="absolute inset-0 bg-gradient-to-r from-[#071b38]/90 via-[#092b55]/70 to-[#092b55]/25" />
 
         <div className="relative mx-auto grid min-h-[420px] max-w-7xl items-center gap-8 px-4 py-10 md:grid-cols-[minmax(0,1fr)_390px] md:px-6">
@@ -211,6 +314,7 @@ export default function HomePage() {
               >
                 Find Study Material
               </a>
+
               <Link
                 href="/cse"
                 className="border border-white/70 bg-white/10 px-6 py-3 text-xs font-bold uppercase text-white hover:bg-white hover:text-[#123b73]"
@@ -229,6 +333,7 @@ export default function HomePage() {
               <h2 className="text-center text-xl font-black uppercase text-[#123b73] dark:text-white">
                 Find Your Study Material
               </h2>
+
               <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
                 Search by subject, code or resource type
               </p>
@@ -248,8 +353,15 @@ export default function HomePage() {
                 placeholder="e.g. Python, Math-1, Physics..."
                 className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-slate-800 outline-none dark:text-white"
               />
+
               <span className="flex items-center px-3 text-[#123b73] dark:text-blue-300">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <circle cx="10.8" cy="10.8" r="6.8" />
                   <path d="m16 16 5 5" />
                 </svg>
@@ -259,6 +371,7 @@ export default function HomePage() {
             <label className="mb-2 mt-4 block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
               Select semester
             </label>
+
             <select
               value={semesterFilter}
               onChange={(event) =>
@@ -274,6 +387,7 @@ export default function HomePage() {
             <label className="mb-2 mt-4 block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
               Select resource
             </label>
+
             <select
               value={typeFilter}
               onChange={(event) =>
@@ -307,6 +421,7 @@ export default function HomePage() {
           <h2 className="text-base font-black uppercase tracking-wide text-[#17365f]">
             Student Resources
           </h2>
+
           <span className="text-xl font-bold text-[#9b6a0a]">›</span>
         </div>
 
@@ -320,13 +435,16 @@ export default function HomePage() {
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#eaf0f8] text-[#123b73] transition group-hover:bg-[#123b73] group-hover:text-white dark:bg-slate-700 dark:text-blue-300">
                 <CategoryIcon type={item.type} />
               </div>
+
               <div>
                 <h3 className="font-extrabold text-[#17365f] dark:text-white">
                   {item.title}
                 </h3>
+
                 <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   {item.description}
                 </p>
+
                 <span className="mt-2 inline-block text-xs font-extrabold text-[#a36b12]">
                   Explore resources →
                 </span>
@@ -336,7 +454,81 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Semesters */}
+      {/* Browse Subjects */}
+      <section className="mx-auto max-w-7xl px-4 pt-9 md:px-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#f8bd35] pb-3">
+          <div>
+            <h2 className="text-lg font-black uppercase text-[#17365f] dark:text-white">
+              Browse Subjects
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Find notes, syllabus and previous papers subject-wise.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAllSubjects((previous) => !previous)}
+            className="bg-[#123b73] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#f8bd35] hover:text-[#09234b]"
+          >
+            {showAllSubjects ? "Show Less ↑" : "View All Subjects →"}
+          </button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {displayedSubjects.map((subject) => (
+            <button
+              key={subject.id}
+              type="button"
+              onClick={() => chooseSubject(subject.name)}
+              className="group border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-[#d6a52e] hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+            >
+              <div className="flex items-start justify-between">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eaf0f8] text-sm font-black text-[#123b73] dark:bg-slate-800 dark:text-blue-300">
+                  {subject.code.slice(0, 3)}
+                </span>
+
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {subject.semesterName}
+                </span>
+              </div>
+
+              <h3 className="mt-5 text-lg font-extrabold text-[#17365f] group-hover:text-[#a36b12] dark:text-white">
+                {subject.name}
+              </h3>
+
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {subject.code} · {subject.year}
+              </p>
+
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-700">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  View study material
+                </span>
+
+                <span className="text-sm font-bold text-[#a36b12] transition group-hover:translate-x-1">
+                  →
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {!showAllSubjects && (
+          <p className="mt-4 text-center text-xs text-slate-400">
+            Showing {featuredSubjects.length} of {allSubjects.length} subjects
+          </p>
+        )}
+
+        {showAllSubjects && (
+          <p className="mt-4 text-center text-xs text-slate-400">
+            Showing all {allSubjects.length} available subjects
+          </p>
+        )}
+      </section>
+
+      {/* Browse by Semester */}
       <section className="mx-auto max-w-7xl px-4 pt-9 md:px-6">
         <div className="mb-4 border-b-2 border-[#f8bd35] pb-3">
           <h2 className="text-lg font-black uppercase text-[#17365f] dark:text-white">
@@ -361,27 +553,22 @@ export default function HomePage() {
           ].map((semester) => (
             <button
               key={semester.id}
-              onClick={() => {
-                setSemesterFilter(semester.id);
-                setTypeFilter("all");
-                setQuery("");
-                setSearchSubmitted(true);
-                document.getElementById("resource-results")?.scrollIntoView({
-                  behavior: "smooth",
-                });
-              }}
+              onClick={() => chooseSemester(semester.id)}
               className="flex min-h-36 items-center gap-6 border border-slate-200 bg-white p-6 text-left shadow-sm transition hover:border-[#d6a52e] hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
             >
               <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[#f8bd35] bg-[#123b73] text-2xl font-black text-white">
                 {semester.icon}
               </span>
+
               <span>
                 <span className="block text-2xl font-black text-[#17365f] dark:text-white">
                   {semester.name}
                 </span>
+
                 <span className="mt-2 block text-xs text-slate-500 dark:text-slate-400">
                   {semester.detail}
                 </span>
+
                 <span className="mt-3 inline-block text-xs font-extrabold text-[#a36b12]">
                   Browse semester →
                 </span>
@@ -401,8 +588,9 @@ export default function HomePage() {
             <h2 className="text-lg font-black uppercase text-[#17365f] dark:text-white">
               {showResults ? "Search Results" : "Latest Study Resources"}
             </h2>
+
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {filteredResources.length} resources available
+              {visibleResources.length} resources available
             </p>
           </div>
 
@@ -425,7 +613,10 @@ export default function HomePage() {
           ].map((item) => (
             <button
               key={item.value}
-              onClick={() => setTypeFilter(item.value)}
+              onClick={() => {
+                setTypeFilter(item.value);
+                setSearchSubmitted(true);
+              }}
               className={`border px-4 py-2 text-xs font-bold transition ${
                 typeFilter === item.value
                   ? "border-[#123b73] bg-[#123b73] text-white"
@@ -437,21 +628,24 @@ export default function HomePage() {
           ))}
         </div>
 
-        {filteredResources.length > 0 ? (
+        {visibleResources.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredResources.map((resource) => (
+            {visibleResources.map((resource) => (
               <ResourceCard key={resource.id} resource={resource} />
             ))}
           </div>
         ) : (
           <div className="border border-slate-200 bg-white px-5 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
             <div className="text-4xl">⌕</div>
+
             <h3 className="mt-4 text-lg font-extrabold text-[#17365f] dark:text-white">
               No resources found
             </h3>
+
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Try another subject name, subject code or filter.
             </p>
+
             <button
               onClick={clearFilters}
               className="mt-5 bg-[#f8bd35] px-5 py-2.5 text-xs font-extrabold text-[#09234b]"
@@ -469,6 +663,7 @@ export default function HomePage() {
             <h2 className="text-base font-black uppercase text-white">
               Explore Your Branch
             </h2>
+
             <span className="text-xl text-[#f8bd35]">›</span>
           </div>
 
@@ -488,6 +683,7 @@ export default function HomePage() {
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#123b73] text-sm font-black text-white">
                   {branch.code}
                 </span>
+
                 <h3 className="mt-3 text-sm font-extrabold text-[#17365f] dark:text-white">
                   {branch.name}
                 </h3>
@@ -502,6 +698,7 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 md:px-6 lg:grid-cols-3">
           <div>
             <h2 className="text-xl font-black">KUK Tech Notes</h2>
+
             <p className="mt-3 max-w-sm text-xs leading-6 text-blue-100/70">
               A student-focused platform to access organised university notes,
               syllabus and previous year papers.
@@ -512,6 +709,7 @@ export default function HomePage() {
             <h3 className="text-xs font-extrabold uppercase tracking-widest text-[#f8bd35]">
               Quick Links
             </h3>
+
             <div className="mt-4 grid gap-3 text-xs text-blue-100/80">
               <Link href="/">Home</Link>
               <Link href="/cse">CSE Resources</Link>
@@ -524,11 +722,13 @@ export default function HomePage() {
             <h3 className="text-xs font-extrabold uppercase tracking-widest text-[#f8bd35]">
               Useful Information
             </h3>
+
             <p className="mt-4 text-xs leading-6 text-blue-100/70">
               Resources are organised to make semester preparation easier.
               Always verify examination updates with official university
               notices.
             </p>
+
             <a
               href="https://kuk.ac.in/"
               target="_blank"
