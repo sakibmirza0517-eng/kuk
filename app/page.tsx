@@ -9,6 +9,7 @@ import {
   type ResourceType,
 } from "@/lib/resources";
 import ResourceCard from "@/components/ResourceCard";
+import ReviewsSection from "@/components/ReviewsSection";
 
 type SemesterFilter = "all" | "sem1" | "sem2";
 type TypeFilter = "all" | ResourceType;
@@ -697,6 +698,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Student Reviews */}
+      <ReviewsSection />
 
       {/* Footer */}
       <footer className="bg-[#071b38] text-white">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -372,26 +371,37 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <button
-              onClick={handleSync}
-              disabled={syncing}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#f8bd35] hover:bg-[#edaf22] text-[#081f42] font-bold text-sm shadow-lg shadow-black/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {syncing ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-[#081f42] border-t-transparent rounded-full animate-spin" />
-                  Syncing Users...
-                </>
-              ) : (
-                <>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20 7v5h-5M4 17v-5h5" />
-                    <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
-                  </svg>
-                  Sync Firebase Users
-                </>
-              )}
-            </button>
+            {/* ADMIN ACTIONS */}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/admin/reviews"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-lg shadow-black/10 transition-all"
+              >
+                <span>⭐</span>
+                Manage Student Reviews
+              </Link>
+
+              <button
+                onClick={handleSync}
+                disabled={syncing}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#f8bd35] hover:bg-[#edaf22] text-[#081f42] font-bold text-sm shadow-lg shadow-black/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {syncing ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-[#081f42] border-t-transparent rounded-full animate-spin" />
+                    Syncing Users...
+                  </>
+                ) : (
+                  <>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 7v5h-5M4 17v-5h5" />
+                      <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
+                    </svg>
+                    Sync Firebase Users
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="mt-9 pt-5 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/65">
