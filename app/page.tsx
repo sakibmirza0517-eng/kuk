@@ -282,9 +282,9 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative min-h-[420px] overflow-hidden bg-[#123b73]">
         <img
-          src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2200&q=90"
-          alt="University campus"
-          className="absolute inset-0 h-full w-full object-cover"
+          src="/college-campus.webp"
+          alt="College campus"
+          className="absolute inset-0 h-full w-full object-cover object-center md:object-[center_75%]"
         />
 
         <div className="absolute inset-0 bg-gradient-to-r from-[#071b38]/90 via-[#092b55]/70 to-[#092b55]/25" />
@@ -631,7 +631,12 @@ export default function HomePage() {
         {visibleResources.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleResources.map((resource) => (
-              <ResourceCard key={resource.id} resource={resource} />
+              <div
+                key={resource.id}
+                className="[&>*]:!rounded-none"
+              >
+                <ResourceCard resource={resource} />
+              </div>
             ))}
           </div>
         ) : (
