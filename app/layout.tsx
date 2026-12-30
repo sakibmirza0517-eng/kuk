@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 import Navbar from "@/components/Navbar";
@@ -51,6 +52,7 @@ export default function RootLayout({
           <VisitorTracker />
           <Navbar />
           {children}
+          <Analytics />
         </AuthProvider>
       </body>
     </html>
