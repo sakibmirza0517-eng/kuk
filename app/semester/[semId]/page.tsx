@@ -3,119 +3,45 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import Reveal from "@/components/Reveal";
+import {
+  subjectsData,
+  type ResourceType,
+  type SemesterId,
+  type SubjectResource,
+  type SearchResource,
+} from "@/lib/resources";
 
-// Original Google Drive links preserved
-const subjectsData = {
-  sem1: [
-    {
-      id: "english",
-      name: "English",
-      code: "ENG101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1Wbe1lwulzcD-lD1izqkZ24RrLulsgYeV",
-        syllabus: "https://drive.google.com/file/d/1Am_VuPxIBb0sSKOBjM8gko88fHrcVJhM/view?usp=drivesdk",
-        pyqs: "https://drive.google.com/drive/folders/1q-4SRtcJ1-Ty0LUae_JLcbzIMhlVyuVd",
-      },
-    },
-    {
-      id: "math1",
-      name: "Math-1",
-      code: "MAS101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1xjRIU_iT0Decq5a9S2vSc9hEiRl2Ck8B",
-        syllabus: "https://drive.google.com/file/d/1Am_VuPxIBb0sSKOBjM8gko88fHrcVJhM/view?usp=drivesdk",
-        pyqs: "https://drive.google.com/drive/folders/1Qd7i4-xDx_UYxthzzjm1_A4CQ11OnW2S",
-      },
-    },
-    {
-      id: "pps",
-      name: "PPS",
-      code: "CSE101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1lLK3sfUHxdBahSZzJSg3SvdP9zBxGEIN",
-        syllabus: "https://drive.google.com/file/d/1Am_VuPxIBb0sSKOBjM8gko88fHrcVJhM/view?usp=drivesdk",
-        pyqs: "https://drive.google.com/drive/folders/10f_HKBxWWWTTyu8gfHfubs8XUXCekVP9",
-      },
-    },
-    {
-      id: "sp",
-      name: "SP",
-      code: "SP101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1X210lKdabFc0t1HIQtbOv6ob1FHq-dOa",
-        syllabus: "https://drive.google.com/file/d/1Am_VuPxIBb0sSKOBjM8gko88fHrcVJhM/view?usp=drivesdk",
-        pyqs: "https://drive.google.com/drive/folders/1PkaYKaigaZGj5dFW_H2BDLR2r5Z2Ldby",
-      },
-    },
-    {
-      id: "uhv",
-      name: "UHV",
-      code: "HUM101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1s6Z88O34SlQChMC0sLp37rrWuYMVtR6L",
-        syllabus: "https://drive.google.com/file/d/1Am_VuPxIBb0sSKOBjM8gko88fHrcVJhM/view?usp=drivesdk",
-        pyqs: "https://drive.google.com/drive/folders/1A3IRocm5vyqhUsZQbuR1pP_NEuoxSKHR",
-      },
-    },
-  ],
-  sem2: [
-    {
-      id: "beee",
-      name: "BEEE",
-      code: "BEE101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1Kly87zCI3sxywxT7JPN1Su1G6e6iXhfl",
-        syllabus: "https://drive.google.com/drive/folders/1fUWXAg7RHEzgD8cLaLiqIfFe9mz6erx5",
-        pyqs: "https://drive.google.com/drive/folders/184fALIzMKKVHL_K04hYuDPh8PQX0CCpM",
-      },
-    },
-    {
-      id: "biology",
-      name: "Biology",
-      code: "BIO101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/16thyRRpKSbbR-DXa_zWACg33NCpORTez",
-        syllabus: "https://drive.google.com/drive/folders/1fUWXAg7RHEzgD8cLaLiqIfFe9mz6erx5",
-        pyqs: "https://drive.google.com/drive/folders/1oX2yk__MeeHqqE9XK5c8l7pRjZwe8-gq",
-      },
-    },
-    {
-      id: "chemistry",
-      name: "Chemistry",
-      code: "CHE101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1vICRbS04j1fv6W75oLGULDLcSQF40FSK",
-        syllabus: "https://drive.google.com/drive/folders/1fUWXAg7RHEzgD8cLaLiqIfFe9mz6erx5",
-        pyqs: "https://drive.google.com/drive/folders/10__FtaeVh68eFekHy90AM09q8sv_pkkJ",
-      },
-    },
-    {
-      id: "egd",
-      name: "EGD",
-      code: "MEC101",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1pDIVQn14NXMPJ5YSONGJuBvb4U97yx1o",
-        syllabus: "https://drive.google.com/drive/folders/1fUWXAg7RHEzgD8cLaLiqIfFe9mz6erx5",
-        pyqs: "https://drive.google.com/drive/folders/14KZj_y4cd_VI0qRQKxZN13EtjrDBsDKh",
-      },
-    },
-    {
-      id: "math2",
-      name: "Math-2",
-      code: "MAS201",
-      links: {
-        notes: "https://drive.google.com/drive/folders/1WsE71XPQgBgkkWUrrwmbE3fXay_ANrJF",
-        syllabus: "https://drive.google.com/drive/folders/1fUWXAg7RHEzgD8cLaLiqIfFe9mz6erx5",
-        pyqs: "https://drive.google.com/drive/folders/1TxRZdPm-59yn4b16Yxel8FiRMiEa71Ph",
-      },
-    },
-  ],
+type ManagedSubject = {
+  id: string;
+  name: string;
+  code: string;
+  semester: SemesterId;
+  semesterName: string;
+  branch: string;
+  year: string;
 };
 
-function ResourceIcon({ type }: { type: "notes" | "syllabus" | "pyqs" }) {
+type SubjectCardData = {
+  id: string;
+  name: string;
+  code: string;
+  links: Record<ResourceType, string>;
+};
+
+const EMPTY_LINKS: Record<ResourceType, string> = {
+  notes: "",
+  syllabus: "",
+  pyqs: "",
+};
+
+function isResourceType(value: string): value is ResourceType {
+  return value === "notes" || value === "syllabus" || value === "pyqs";
+}
+
+function ResourceIcon({ type }: { type: ResourceType }) {
   const common = {
     width: 19,
     height: 19,
@@ -158,36 +84,59 @@ function ResourceLink({
   label,
 }: {
   href: string;
-  type: "notes" | "syllabus" | "pyqs";
+  type: ResourceType;
   label: string;
 }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center justify-between gap-3 w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#102747] hover:border-[#123b73] dark:hover:border-[#f8bd35] hover:bg-[#f4f7fc] dark:hover:bg-[#183657] transition-all duration-200"
-    >
+  const content = (
+    <>
       <span className="flex items-center gap-3 min-w-0">
         <span className="w-9 h-9 shrink-0 rounded-lg bg-[#edf3fb] dark:bg-[#19385f] text-[#123b73] dark:text-[#f8bd35] flex items-center justify-center">
           <ResourceIcon type={type} />
         </span>
+
         <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           {label}
         </span>
       </span>
 
-      <svg
-        className="shrink-0 text-slate-400 group-hover:text-[#123b73] dark:group-hover:text-[#f8bd35] transition-colors"
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M7 17 17 7M7 7h10v10" />
-      </svg>
+      {href ? (
+        <svg
+          className="shrink-0 text-slate-400 group-hover:text-[#123b73] dark:group-hover:text-[#f8bd35] transition-colors"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      ) : (
+        <span className="shrink-0 text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+          Not added yet
+        </span>
+      )}
+    </>
+  );
+
+  const className =
+    "group flex items-center justify-between gap-3 w-full px-4 py-3 rounded-xl border transition-all duration-200 " +
+    (href
+      ? "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#102747] hover:border-[#123b73] dark:hover:border-[#f8bd35] hover:bg-[#f4f7fc] dark:hover:bg-[#183657]"
+      : "border-slate-100 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0c203b] opacity-70 cursor-not-allowed");
+
+  if (!href) {
+    return <div className={className}>{content}</div>;
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      {content}
     </a>
   );
 }
@@ -201,13 +150,144 @@ export default function SemesterPage({
   const router = useRouter();
   const { semId } = use(params);
 
+  const [managedSubjects, setManagedSubjects] = useState<ManagedSubject[]>([]);
+  const [managedResources, setManagedResources] = useState<SearchResource[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
+
   useEffect(() => {
     if (!loading && !user) {
       router.replace("/login");
     }
   }, [loading, user, router]);
 
-  if (loading) {
+  useEffect(() => {
+    if (!user) return;
+
+    let cancelled = false;
+
+    async function loadData() {
+      setDataLoading(true);
+
+      try {
+        const [subjectsResponse, resourcesResponse] = await Promise.all([
+          fetch("/api/subjects", { cache: "no-store" }),
+          fetch("/api/resources", { cache: "no-store" }),
+        ]);
+
+        if (!subjectsResponse.ok || !resourcesResponse.ok) {
+          throw new Error("Unable to load semester resources.");
+        }
+
+        const subjectsDataResponse = await subjectsResponse.json();
+        const resourcesDataResponse = await resourcesResponse.json();
+
+        if (!cancelled) {
+          setManagedSubjects(
+            Array.isArray(subjectsDataResponse.subjects)
+              ? subjectsDataResponse.subjects
+              : []
+          );
+
+          setManagedResources(
+            Array.isArray(resourcesDataResponse.resources)
+              ? resourcesDataResponse.resources
+              : []
+          );
+        }
+      } catch (error) {
+        console.error("Semester data loading error:", error);
+      } finally {
+        if (!cancelled) {
+          setDataLoading(false);
+        }
+      }
+    }
+
+    loadData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const isValidSemester = /^sem[1-9]\d*$/.test(semId);
+  const semesterNumber = isValidSemester
+    ? Number(semId.replace("sem", ""))
+    : 0;
+  const semesterName = `Semester ${semesterNumber}`;
+
+  const subjects = useMemo(() => {
+    if (!isValidSemester) return [];
+
+    const subjectMap = new Map<string, SubjectCardData>();
+
+    // Keep all original subjects and their existing Google Drive links.
+    const staticSubjects =
+      subjectsData[semId as keyof typeof subjectsData] || [];
+
+    for (const subject of staticSubjects as SubjectResource[]) {
+      subjectMap.set(subject.id, {
+        id: subject.id,
+        name: subject.name,
+        code: subject.code,
+        links: {
+          notes: subject.links.notes || "",
+          syllabus: subject.links.syllabus || "",
+          pyqs: subject.links.pyqs || "",
+        },
+      });
+    }
+
+    // Add subjects created through the admin panel.
+    for (const subject of managedSubjects) {
+      if (subject.semester !== semId) continue;
+
+      const existing = subjectMap.get(subject.id);
+
+      subjectMap.set(subject.id, {
+        id: subject.id,
+        name: subject.name,
+        code: subject.code,
+        links: existing?.links || { ...EMPTY_LINKS },
+      });
+    }
+
+    // Attach published resources to their respective subjects.
+    for (const resource of managedResources) {
+      if (resource.semester !== semId) continue;
+      if (!isResourceType(resource.type)) continue;
+
+      const existing = subjectMap.get(resource.subjectId);
+
+      if (existing) {
+        subjectMap.set(resource.subjectId, {
+          ...existing,
+          links: {
+            ...existing.links,
+            [resource.type]: resource.url,
+          },
+        });
+      } else {
+        // Fallback for a published resource whose subject is not
+        // currently present in the public subjects list.
+        subjectMap.set(resource.subjectId, {
+          id: resource.subjectId,
+          name: resource.subjectName,
+          code: resource.subjectCode,
+          links: {
+            ...EMPTY_LINKS,
+            [resource.type]: resource.url,
+          },
+        });
+      }
+    }
+
+    return Array.from(subjectMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [semId, isValidSemester, managedSubjects, managedResources]);
+
+  if (loading || (user && dataLoading)) {
     return (
       <main className="min-h-screen bg-[#f6f8fc] dark:bg-[#07172e] flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-[#123b73] dark:border-[#f8bd35] border-t-transparent rounded-full animate-spin" />
@@ -217,10 +297,6 @@ export default function SemesterPage({
 
   if (!user) return null;
 
-  const isValidSemester = semId === "sem1" || semId === "sem2";
-  const subjects = subjectsData[semId as keyof typeof subjectsData] || subjectsData.sem1;
-  const semesterName = semId === "sem1" ? "Semester 1" : "Semester 2";
-
   if (!isValidSemester) {
     return (
       <main className="min-h-screen bg-[#f6f8fc] dark:bg-[#07172e] flex items-center justify-center px-4">
@@ -228,9 +304,11 @@ export default function SemesterPage({
           <h1 className="text-2xl font-bold text-[#123b73] dark:text-white">
             Semester Not Found
           </h1>
+
           <p className="text-slate-500 dark:text-slate-400 mt-3 mb-6">
             The semester you are looking for does not exist.
           </p>
+
           <Link
             href="/first-year"
             className="inline-flex px-5 py-3 rounded-xl bg-[#123b73] text-white font-semibold hover:bg-[#0b2b57] transition-colors"
@@ -292,6 +370,7 @@ export default function SemesterPage({
               <div className="w-10 h-10 rounded-xl bg-[#f8bd35] text-[#081f42] flex items-center justify-center font-extrabold">
                 {subjects.length}
               </div>
+
               <div>
                 <p className="font-bold text-sm">Subjects Available</p>
                 <p className="text-xs text-white/60">Semester resources</p>
@@ -304,6 +383,7 @@ export default function SemesterPage({
               <span className="w-2 h-2 rounded-full bg-[#f8bd35]" />
               Logged in as
             </span>
+
             <span className="font-semibold text-white">
               {user.displayName || user.email}
             </span>
@@ -319,9 +399,11 @@ export default function SemesterPage({
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#b98516] dark:text-[#f8bd35] mb-2">
                 EXPLORE YOUR MATERIAL
               </p>
+
               <h2 className="text-2xl md:text-3xl font-bold text-[#123b73] dark:text-white">
                 Choose Your Subject
               </h2>
+
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
                 Select a resource below to open it in Google Drive.
               </p>
@@ -332,53 +414,70 @@ export default function SemesterPage({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {subjects.map((subject, index) => (
-              <Reveal key={subject.id} delay={index * 70} className="h-full">
-                <article className="group relative bg-white dark:bg-[#102747] border border-slate-200 dark:border-slate-700 rounded-2xl p-5 sm:p-6 h-full flex flex-col shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#123b73] dark:hover:border-[#f8bd35] transition-all duration-300">
-                  <div className="flex items-start justify-between gap-3 mb-5">
-                    <div className="w-12 h-12 rounded-xl bg-[#edf3fb] dark:bg-[#19385f] text-[#123b73] dark:text-[#f8bd35] flex items-center justify-center font-extrabold text-lg">
-                      {subject.name.substring(0, 2).toUpperCase()}
+          {subjects.length === 0 ? (
+            <div className="text-center bg-white dark:bg-[#102747] border border-slate-200 dark:border-slate-700 rounded-2xl p-10">
+              <h3 className="text-lg font-bold text-[#123b73] dark:text-white">
+                No subjects added yet
+              </h3>
+
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                Subjects for this semester will appear here once they are
+                created in the admin panel.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {subjects.map((subject, index) => (
+                <Reveal
+                  key={subject.id}
+                  delay={index * 70}
+                  className="h-full"
+                >
+                  <article className="group relative bg-white dark:bg-[#102747] border border-slate-200 dark:border-slate-700 rounded-2xl p-5 sm:p-6 h-full flex flex-col shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#123b73] dark:hover:border-[#f8bd35] transition-all duration-300">
+                    <div className="flex items-start justify-between gap-3 mb-5">
+                      <div className="w-12 h-12 rounded-xl bg-[#edf3fb] dark:bg-[#19385f] text-[#123b73] dark:text-[#f8bd35] flex items-center justify-center font-extrabold text-lg">
+                        {subject.name.substring(0, 2).toUpperCase()}
+                      </div>
+
+                      <span className="px-3 py-1.5 rounded-lg bg-[#fff7e4] dark:bg-[#3a2d12] text-[#94640c] dark:text-[#f8bd35] text-xs font-bold">
+                        {subject.code}
+                      </span>
                     </div>
 
-                    <span className="px-3 py-1.5 rounded-lg bg-[#fff7e4] dark:bg-[#3a2d12] text-[#94640c] dark:text-[#f8bd35] text-xs font-bold">
-                      {subject.code}
-                    </span>
-                  </div>
+                    <h3 className="text-xl font-bold text-[#123b73] dark:text-white">
+                      {subject.name}
+                    </h3>
 
-                  <h3 className="text-xl font-bold text-[#123b73] dark:text-white">
-                    {subject.name}
-                  </h3>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 mb-6">
+                      {semesterName} academic material
+                    </p>
 
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 mb-6">
-                    {semesterName} academic material
-                  </p>
+                    <div className="mt-auto space-y-2.5">
+                      <ResourceLink
+                        href={subject.links.notes}
+                        type="notes"
+                        label="Handwritten Notes"
+                      />
 
-                  <div className="mt-auto space-y-2.5">
-                    <ResourceLink
-                      href={subject.links.notes}
-                      type="notes"
-                      label="Handwritten Notes"
-                    />
+                      <ResourceLink
+                        href={subject.links.syllabus}
+                        type="syllabus"
+                        label="Syllabus Copy"
+                      />
 
-                    <ResourceLink
-                      href={subject.links.syllabus}
-                      type="syllabus"
-                      label="Syllabus Copy"
-                    />
+                      <ResourceLink
+                        href={subject.links.pyqs}
+                        type="pyqs"
+                        label="Previous Year Papers"
+                      />
+                    </div>
 
-                    <ResourceLink
-                      href={subject.links.pyqs}
-                      type="pyqs"
-                      label="Previous Year Papers"
-                    />
-                  </div>
-
-                  <div className="absolute bottom-0 left-6 right-6 h-[3px] rounded-full bg-[#f8bd35] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-                </article>
-              </Reveal>
-            ))}
-          </div>
+                    <div className="absolute bottom-0 left-6 right-6 h-[3px] rounded-full bg-[#f8bd35] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

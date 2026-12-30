@@ -1,11 +1,13 @@
 
 export type ResourceType = "notes" | "syllabus" | "pyqs";
 
+export type SemesterId = `sem${number}`;
+
 export interface SubjectResource {
   id: string;
   name: string;
   code: string;
-  semester: "sem1" | "sem2";
+  semester: SemesterId;
   semesterName: string;
   branch: string;
   year: string;
@@ -24,7 +26,7 @@ export interface SearchResource {
   subjectId: string;
   subjectName: string;
   subjectCode: string;
-  semester: "sem1" | "sem2";
+  semester: SemesterId;
   semesterName: string;
   branch: string;
   year: string;
@@ -32,10 +34,10 @@ export interface SearchResource {
 }
 
 // Original subject data and Google Drive links
-// Copied from app/semester/[semId]/page.tsx
+// Existing resources are preserved.
 
 export const subjectsData: Record<
-  "sem1" | "sem2",
+  SemesterId,
   SubjectResource[]
 > = {
   sem1: [
@@ -265,7 +267,7 @@ export const allResources: SearchResource[] = Object.values(
   ])
 );
 
-// Search helper for the upcoming Smart Search feature
+// Search helper for the Smart Search feature
 export function searchResources(query: string): SearchResource[] {
   const normalizedQuery = query.trim().toLowerCase();
 

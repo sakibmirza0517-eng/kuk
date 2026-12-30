@@ -1,81 +1,70 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   allResources,
   subjectsData,
   type ResourceType,
+  type SearchResource,
+  type SemesterId,
+  type SubjectResource,
 } from "@/lib/resources";
+import type {
+  ManagedBlock,
+  ManagedBlockResource,
+} from "@/lib/resource-manager";
 import ResourceCard from "@/components/ResourceCard";
 import ReviewsSection from "@/components/ReviewsSection";
 
-type SemesterFilter = "all" | "sem1" | "sem2";
+type SemesterFilter = "all" | SemesterId;
 type TypeFilter = "all" | ResourceType;
 
-const allSubjects = Object.values(subjectsData).flat();
-const featuredSubjects = allSubjects.slice(0, 4);
+type ManagedSubject = SubjectResource & {
+  createdAt?: number;
+  updatedAt?: number;
+};
 
 const categories: {
   type: ResourceType;
   title: string;
   description: string;
-  symbol: string;
 }[] = [
   {
     type: "notes",
     title: "Study Notes",
     description: "Organised subject-wise notes for your preparation.",
-    symbol: "▤",
   },
   {
     type: "syllabus",
     title: "University Syllabus",
     description: "Check your syllabus and plan your semester.",
-    symbol: "☷",
   },
   {
     type: "pyqs",
     title: "Previous Year Papers",
     description: "Practice with previous university question papers.",
-    symbol: "▧",
   },
 ];
 
 const aliases: Record<string, string[]> = {
   MAS101: [
-    "math",
-    "maths",
-    "mathematics",
-    "math 1",
-    "math-1",
-    "math1",
-    "calculus",
-    "algebra",
+    "math", "maths", "mathematics", "math 1", "math-1",
+    "math1", "calculus", "algebra",
   ],
   MAS201: [
-    "math",
-    "maths",
-    "mathematics",
-    "math 2",
-    "math-2",
-    "math2",
-    "calculus",
-    "algebra",
+    "math", "maths", "mathematics", "math 2", "math-2",
+    "math2", "calculus", "algebra",
   ],
   CSE101: [
-    "python",
-    "programming",
-    "coding",
-    "pps",
+    "python", "programming", "coding", "pps",
     "computer programming",
   ],
+  CSE201: ["dsa", "data structures", "data structure"],
   SP101: ["physics", "engineering physics", "semiconductor"],
   BEE101: [
-    "electrical",
-    "beee",
-    "basic electrical",
+    "electrical", "beee", "basic electrical",
     "electrical engineering",
   ],
   CHE101: ["chemistry", "engineering chemistry"],
@@ -85,14 +74,20 @@ const aliases: Record<string, string[]> = {
   MEC101: ["drawing", "engineering drawing", "graphics", "egd"],
 };
 
+const resourceTypeIcons: Record<string, string> = {
+  notes: "📝",
+  pdf: "📄",
+  video: "▶️",
+  code: "💻",
+  "important-questions": "⭐",
+  other: "📚",
+};
+
 function normalize(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function matchesSearch(
-  resource: (typeof allResources)[number],
-  query: string
-) {
+function matchesSearch(resource: SearchResource, query: string) {
   if (!query.trim()) return true;
 
   const q = normalize(query);
@@ -175,6 +170,26 @@ function CategoryIcon({ type }: { type: ResourceType }) {
   );
 }
 
+function getSemesterNumber(semester: string) {
+  const match = semester.match(/^sem(\d+)$/i);
+  return match ? Number(match[1]) : 999;
+}
+
+function getSemesterName(semester: string) {
+  return `Semester ${getSemesterNumber(semester)}`;
+}
+
+function isSafeResourceUrl(value?: string) {
+  if (!value) return false;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 export default function HomePage() {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -183,8 +198,245 @@ export default function HomePage() {
   const [searchSubmitted, setSearchSubmitted] = useState(false);
   const [showAllSubjects, setShowAllSubjects] = useState(false);
 
+  const [managedResources, setManagedResources] = useState<
+    SearchResource[]
+  >([]);
+
+  const [managedSubjects, setManagedSubjects] = useState<
+    ManagedSubject[]
+  >([]);
+
+  const [blocks, setBlocks] = useState<ManagedBlock[]>([]);
+  const [blockResources, setBlockResources] = useState<
+    ManagedBlockResource[]
+  >([]);
+
+  const [selectedSubjectId, setSelectedSubjectId] = useState("");
+  const [selectedBlockId, setSelectedBlockId] = useState("");
+
+  const [loadingResources, setLoadingResources] = useState(true);
+  const [loadingBlocks, setLoadingBlocks] = useState(true);
+
+  // Load published resources, subjects, blocks and block resources.
+  useEffect(() => {
+    let active = true;
+
+    async function loadHomepageData() {
+      try {
+        const [
+          resourcesResponse,
+          subjectsResponse,
+          blocksResponse,
+        ] = await Promise.all([
+          fetch("/api/resources", { cache: "no-store" }),
+          fetch("/api/subjects", { cache: "no-store" }),
+          fetch("/api/blocks", { cache: "no-store" }),
+        ]);
+
+        if (resourcesResponse.ok) {
+          const data = await resourcesResponse.json();
+
+          if (active && Array.isArray(data.resources)) {
+            setManagedResources(data.resources);
+          }
+        } else {
+          console.error(
+            "Failed to load published resources:",
+            resourcesResponse.status
+          );
+        }
+
+        if (subjectsResponse.ok) {
+          const data = await subjectsResponse.json();
+
+          if (active && Array.isArray(data.subjects)) {
+            setManagedSubjects(data.subjects);
+          }
+        } else {
+          console.error(
+            "Failed to load managed subjects:",
+            subjectsResponse.status
+          );
+        }
+
+        if (blocksResponse.ok) {
+          const data = await blocksResponse.json();
+
+          if (active) {
+            setBlocks(Array.isArray(data.blocks) ? data.blocks : []);
+            setBlockResources(
+              Array.isArray(data.resources) ? data.resources : []
+            );
+          }
+        } else {
+          console.error(
+            "Failed to load published blocks:",
+            blocksResponse.status
+          );
+        }
+      } catch (error) {
+        console.error("Unable to load homepage data:", error);
+      } finally {
+        if (active) {
+          setLoadingResources(false);
+          setLoadingBlocks(false);
+        }
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        loadHomepageData();
+      }
+    }
+
+    loadHomepageData();
+
+    window.addEventListener("focus", loadHomepageData);
+    window.addEventListener("pageshow", loadHomepageData);
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      active = false;
+
+      window.removeEventListener("focus", loadHomepageData);
+      window.removeEventListener("pageshow", loadHomepageData);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, []);
+
+  // Combine original resources with published admin resources.
+  const combinedResources = useMemo(() => {
+    const resourceMap = new Map<string, SearchResource>();
+
+    allResources.forEach((resource) => {
+      resourceMap.set(resource.id, resource);
+    });
+
+    managedResources.forEach((resource) => {
+      resourceMap.set(resource.id, resource);
+    });
+
+    return Array.from(resourceMap.values());
+  }, [managedResources]);
+
+  // Combine original subjects with admin-created subjects.
+  // Admin-created subjects are prioritised so they appear on homepage.
+  const allSubjects = useMemo(() => {
+    const subjectMap = new Map<string, SubjectResource>();
+
+    Object.values(subjectsData)
+      .flat()
+      .forEach((subject) => {
+        subjectMap.set(subject.id, subject);
+      });
+
+    managedSubjects.forEach((subject) => {
+      subjectMap.set(subject.id, subject);
+    });
+
+    // Also include subjects that have published legacy resources.
+    combinedResources.forEach((resource) => {
+      if (!subjectMap.has(resource.subjectId)) {
+        subjectMap.set(resource.subjectId, {
+          id: resource.subjectId,
+          name: resource.subjectName,
+          code: resource.subjectCode,
+          semester: resource.semester,
+          semesterName: resource.semesterName,
+          branch: resource.branch,
+          year: resource.year,
+          links: {
+            notes: "",
+            syllabus: "",
+            pyqs: "",
+          },
+        });
+      }
+    });
+
+    const managedIds = new Set(
+      managedSubjects.map((subject) => subject.id)
+    );
+
+    return Array.from(subjectMap.values()).sort((a, b) => {
+      const aManaged = managedIds.has(a.id);
+      const bManaged = managedIds.has(b.id);
+
+      if (aManaged !== bManaged) {
+        return aManaged ? -1 : 1;
+      }
+
+      const semesterDifference =
+        getSemesterNumber(a.semester) -
+        getSemesterNumber(b.semester);
+
+      if (semesterDifference !== 0) {
+        return semesterDifference;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
+  }, [managedSubjects, combinedResources]);
+
+  const featuredSubjects = allSubjects.slice(0, 4);
+
+  const selectedSubject = allSubjects.find(
+    (subject) => subject.id === selectedSubjectId
+  );
+
+  const selectedSubjectBlocks = blocks.filter(
+    (block) => block.subjectId === selectedSubjectId
+  );
+
+  const selectedBlock = selectedSubjectBlocks.find(
+    (block) => block.id === selectedBlockId
+  );
+
+  const selectedBlockResources = blockResources.filter(
+    (resource) =>
+      resource.blockId === selectedBlockId &&
+      resource.subjectId === selectedSubjectId
+  );
+
+  const selectedSubjectLegacyResources = combinedResources.filter(
+    (resource) => resource.subjectId === selectedSubjectId
+  );
+
+  // Dynamically create semester list.
+  const semesters = useMemo(() => {
+    const semesterIds = new Set<string>();
+
+    allSubjects.forEach((subject) => {
+      semesterIds.add(subject.semester);
+    });
+
+    combinedResources.forEach((resource) => {
+      semesterIds.add(resource.semester);
+    });
+
+    return Array.from(semesterIds)
+      .filter((semester) => /^sem[1-9]\d*$/.test(semester))
+      .sort(
+        (a, b) => getSemesterNumber(a) - getSemesterNumber(b)
+      )
+      .map((id) => ({
+        id: id as SemesterId,
+        name: getSemesterName(id),
+        detail: `${getSemesterName(id)} subjects and study resources`,
+        icon: String(getSemesterNumber(id)).padStart(2, "0"),
+      }));
+  }, [allSubjects, combinedResources]);
+
   const filteredResources = useMemo(() => {
-    return allResources.filter((resource) => {
+    return combinedResources.filter((resource) => {
       const matchesType =
         typeFilter === "all" || resource.type === typeFilter;
 
@@ -198,7 +450,7 @@ export default function HomePage() {
         matchesSearch(resource, query)
       );
     });
-  }, [query, typeFilter, semesterFilter]);
+  }, [combinedResources, query, typeFilter, semesterFilter]);
 
   const showResults =
     searchSubmitted ||
@@ -250,21 +502,30 @@ export default function HomePage() {
     }, 0);
   }
 
-  function chooseSubject(subjectName: string) {
-    setQuery(subjectName);
-    setTypeFilter("all");
-    setSemesterFilter("all");
-    setSearchSubmitted(true);
+  function chooseSubject(subjectId: string) {
+    setSelectedSubjectId(subjectId);
+    setSelectedBlockId("");
 
     setTimeout(() => {
-      document.getElementById("resource-results")?.scrollIntoView({
+      document.getElementById("subject-details")?.scrollIntoView({
         behavior: "smooth",
         block: "start",
       });
     }, 0);
   }
 
-  function chooseSemester(semester: SemesterFilter) {
+  function chooseBlock(blockId: string) {
+    setSelectedBlockId(blockId);
+
+    setTimeout(() => {
+      document.getElementById("block-resources")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 0);
+  }
+
+  function chooseSemester(semester: SemesterId) {
     setSemesterFilter(semester);
     setTypeFilter("all");
     setQuery("");
@@ -381,8 +642,12 @@ export default function HomePage() {
               className="w-full border border-slate-300 bg-white px-3 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900"
             >
               <option value="all">All Semesters</option>
-              <option value="sem1">Semester 1</option>
-              <option value="sem2">Semester 2</option>
+
+              {semesters.map((semester) => (
+                <option key={semester.id} value={semester.id}>
+                  {semester.name}
+                </option>
+              ))}
             </select>
 
             <label className="mb-2 mt-4 block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
@@ -464,7 +729,7 @@ export default function HomePage() {
             </h2>
 
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Find notes, syllabus and previous papers subject-wise.
+              Select a subject to explore its units and study material.
             </p>
           </div>
 
@@ -482,8 +747,12 @@ export default function HomePage() {
             <button
               key={subject.id}
               type="button"
-              onClick={() => chooseSubject(subject.name)}
-              className="group border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-[#d6a52e] hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+              onClick={() => chooseSubject(subject.id)}
+              className={`group border bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-[#d6a52e] hover:shadow-md dark:bg-slate-900 ${
+                selectedSubjectId === subject.id
+                  ? "border-[#d6a52e] ring-2 ring-[#f8bd35]/40"
+                  : "border-slate-200 dark:border-slate-700"
+              }`}
             >
               <div className="flex items-start justify-between">
                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#eaf0f8] text-sm font-black text-[#123b73] dark:bg-slate-800 dark:text-blue-300">
@@ -505,7 +774,7 @@ export default function HomePage() {
 
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-700">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  View study material
+                  Explore subject
                 </span>
 
                 <span className="text-sm font-bold text-[#a36b12] transition group-hover:translate-x-1">
@@ -527,6 +796,221 @@ export default function HomePage() {
             Showing all {allSubjects.length} available subjects
           </p>
         )}
+
+        {/* Selected Subject: Units / Blocks */}
+        {selectedSubject && (
+          <div
+            id="subject-details"
+            className="mt-8 scroll-mt-24 border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-7"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#f8bd35] pb-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#a36b12]">
+                  Selected Subject
+                </p>
+
+                <h2 className="mt-1 text-xl font-black text-[#17365f] dark:text-white">
+                  {selectedSubject.name}
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {selectedSubject.code} · {selectedSubject.semesterName}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSubjectId("");
+                  setSelectedBlockId("");
+                }}
+                className="border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:border-[#123b73] dark:border-slate-700 dark:text-slate-300"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            <div className="mt-5">
+              <h3 className="text-sm font-black uppercase text-[#17365f] dark:text-white">
+                Units & Chapters
+              </h3>
+
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Select a unit to view its available study material.
+              </p>
+            </div>
+
+            {loadingBlocks ? (
+              <div className="py-10 text-center text-sm text-slate-500">
+                Loading published units...
+              </div>
+            ) : selectedSubjectBlocks.length > 0 ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {selectedSubjectBlocks.map((block, index) => {
+                  const resourceCount = blockResources.filter(
+                    (resource) => resource.blockId === block.id
+                  ).length;
+
+                  return (
+                    <button
+                      key={block.id}
+                      type="button"
+                      onClick={() => chooseBlock(block.id)}
+                      className={`border p-5 text-left transition hover:-translate-y-0.5 hover:border-[#d6a52e] hover:shadow-md ${
+                        selectedBlockId === block.id
+                          ? "border-[#d6a52e] bg-[#fff9e9] dark:bg-slate-800"
+                          : "border-slate-200 bg-[#fafbfc] dark:border-slate-700 dark:bg-slate-800"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="flex h-10 w-10 items-center justify-center bg-[#123b73] text-sm font-black text-white">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+
+                        <span className="text-lg text-[#a36b12]">→</span>
+                      </div>
+
+                      <h4 className="mt-4 font-extrabold text-[#17365f] dark:text-white">
+                        {block.title}
+                      </h4>
+
+                      {block.description && (
+                        <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                          {block.description}
+                        </p>
+                      )}
+
+                      <p className="mt-3 text-[11px] font-bold text-[#a36b12]">
+                        {resourceCount} published resource
+                        {resourceCount === 1 ? "" : "s"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-5 border border-dashed border-slate-300 px-5 py-8 text-center dark:border-slate-700">
+                <div className="text-3xl">📚</div>
+
+                <h4 className="mt-3 font-bold text-[#17365f] dark:text-white">
+                  No published units yet
+                </h4>
+
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                  Units published by the admin will appear here.
+                </p>
+              </div>
+            )}
+
+            {/* Selected Unit: Resources */}
+            {selectedBlock && (
+              <div
+                id="block-resources"
+                className="mt-8 scroll-mt-24 border-t border-slate-200 pt-6 dark:border-slate-700"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#a36b12]">
+                      Unit Material
+                    </p>
+
+                    <h3 className="mt-1 text-lg font-black text-[#17365f] dark:text-white">
+                      {selectedBlock.title}
+                    </h3>
+
+                    {selectedBlock.description && (
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {selectedBlock.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBlockId("")}
+                    className="border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:border-[#123b73] dark:border-slate-700 dark:text-slate-300"
+                  >
+                    ← All Units
+                  </button>
+                </div>
+
+                {selectedBlockResources.length > 0 ? (
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {selectedBlockResources.map((resource) => (
+                      <div
+                        key={resource.id}
+                        className="border border-slate-200 bg-[#fafbfc] p-4 dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#eaf0f8] text-lg dark:bg-slate-700">
+                            {resourceTypeIcons[resource.type] ?? "📚"}
+                          </span>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-[#a36b12]">
+                              {resource.typeLabel || resource.type}
+                            </p>
+
+                            <h4 className="mt-1 break-words text-sm font-extrabold text-[#17365f] dark:text-white">
+                              {resource.title}
+                            </h4>
+                          </div>
+                        </div>
+
+                        {resource.content && (
+                          <div className="mt-3 whitespace-pre-wrap break-words rounded border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                            {resource.content}
+                          </div>
+                        )}
+
+                        {isSafeResourceUrl(resource.url) && (
+                          <a
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-4 inline-flex items-center gap-2 bg-[#123b73] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#f8bd35] hover:text-[#09234b]"
+                          >
+                            Open Resource ↗
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-5 border border-dashed border-slate-300 px-5 py-8 text-center dark:border-slate-700">
+                    <div className="text-3xl">📄</div>
+
+                    <h4 className="mt-3 font-bold text-[#17365f] dark:text-white">
+                      No resources published in this unit
+                    </h4>
+
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      Published notes, PDFs, videos and other material will appear here.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Keep old resources accessible for subjects without units */}
+            {selectedSubjectBlocks.length === 0 &&
+              selectedSubjectLegacyResources.length > 0 && (
+                <div className="mt-7 border-t border-slate-200 pt-6 dark:border-slate-700">
+                  <h3 className="text-sm font-black uppercase text-[#17365f] dark:text-white">
+                    Existing Study Material
+                  </h3>
+
+                  <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {selectedSubjectLegacyResources.map((resource) => (
+                      <div key={resource.id} className="[&>*]:!rounded-none">
+                        <ResourceCard resource={resource} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </div>
+        )}
       </section>
 
       {/* Browse by Semester */}
@@ -538,20 +1022,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            {
-              id: "sem1" as const,
-              name: "Semester 1",
-              detail: "First semester subjects and study resources",
-              icon: "01",
-            },
-            {
-              id: "sem2" as const,
-              name: "Semester 2",
-              detail: "Second semester subjects and study resources",
-              icon: "02",
-            },
-          ].map((semester) => (
+          {semesters.map((semester) => (
             <button
               key={semester.id}
               onClick={() => chooseSemester(semester.id)}
@@ -592,6 +1063,7 @@ export default function HomePage() {
 
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {visibleResources.length} resources available
+              {loadingResources ? " · Updating..." : ""}
             </p>
           </div>
 
@@ -632,10 +1104,7 @@ export default function HomePage() {
         {visibleResources.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleResources.map((resource) => (
-              <div
-                key={resource.id}
-                className="[&>*]:!rounded-none"
-              >
+              <div key={resource.id} className="[&>*]:!rounded-none">
                 <ResourceCard resource={resource} />
               </div>
             ))}

@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  searchResources,
+  allResources,
   type ResourceType,
+  type SearchResource,
 } from "@/lib/resources";
 
 type SemesterFilter = "all" | "sem1" | "sem2";
@@ -15,17 +16,99 @@ export default function SearchPage() {
   const [semester, setSemester] = useState<SemesterFilter>("all");
   const [resourceType, setResourceType] = useState<TypeFilter>("all");
 
+  const [firebaseResources, setFirebaseResources] = useState<SearchResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  // Load published Firebase resources
+  useEffect(() => {
+    let active = true;
+
+    async function loadResources() {
+      try {
+        const response = await fetch("/api/resources", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch resources");
+        }
+
+        const data: { resources?: SearchResource[] } =
+          await response.json();
+
+        if (active) {
+          setFirebaseResources(
+            Array.isArray(data.resources) ? data.resources : []
+          );
+          setLoadError(false);
+        }
+      } catch (error) {
+        console.error("Unable to load Firebase resources:", error);
+
+        if (active) {
+          setLoadError(true);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadResources();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Combine existing resources and Firebase resources.
+  // Firebase records replace matching IDs to prevent duplicates.
+  const allSearchResources = useMemo(() => {
+    const resourceMap = new Map<string, SearchResource>();
+
+    allResources.forEach((resource) => {
+      resourceMap.set(resource.id, resource);
+    });
+
+    firebaseResources.forEach((resource) => {
+      resourceMap.set(resource.id, resource);
+    });
+
+    return Array.from(resourceMap.values());
+  }, [firebaseResources]);
+
+  // Search and apply filters
   const filteredResources = useMemo(() => {
-    return searchResources(query).filter((resource) => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return allSearchResources.filter((resource) => {
+      const matchesQuery =
+        !normalizedQuery ||
+        [
+          resource.title,
+          resource.subjectName,
+          resource.subjectCode,
+          resource.typeLabel,
+          resource.branch,
+          resource.semesterName,
+          resource.year,
+        ]
+          .filter(Boolean)
+          .some((value) =>
+            value.toLowerCase().includes(normalizedQuery)
+          );
+
       const matchesSemester =
         semester === "all" || resource.semester === semester;
 
       const matchesType =
         resourceType === "all" || resource.type === resourceType;
 
-      return matchesSemester && matchesType;
+      return matchesQuery && matchesSemester && matchesType;
     });
-  }, [query, semester, resourceType]);
+  }, [allSearchResources, query, semester, resourceType]);
 
   const resetFilters = () => {
     setQuery("");
@@ -64,7 +147,7 @@ export default function SearchPage() {
               <svg className="h-5 w-5 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              {filteredResources.length} resources found
+              {loading ? "Loading..." : `${filteredResources.length} resources found`}
             </div>
           </div>
         </section>
@@ -165,7 +248,14 @@ export default function SearchPage() {
             </span>
           </div>
 
-          {filteredResources.length > 0 ? (
+          {loading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center dark:border-slate-800 dark:bg-slate-900">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-teal-100 border-t-teal-600 dark:border-slate-700 dark:border-t-teal-400" />
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+                Loading resources...
+              </p>
+            </div>
+          ) : filteredResources.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredResources.map((resource) => (
                 <article
@@ -230,6 +320,12 @@ export default function SearchPage() {
                 Reset Filters
               </button>
             </div>
+          )}
+
+          {loadError && (
+            <p className="mt-4 text-center text-xs text-amber-600 dark:text-amber-400">
+              Some newly published resources may not be available right now. Existing resources are still searchable.
+            </p>
           )}
         </section>
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -373,6 +374,28 @@ export default function AdminPage() {
 
             {/* ADMIN ACTIONS */}
             <div className="flex flex-wrap items-center gap-3">
+              {/* NEW RESOURCE MANAGEMENT BUTTON */}
+              <Link
+                href="/admin/resources"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#f8bd35] hover:bg-[#edaf22] text-[#081f42] font-bold text-sm shadow-lg shadow-black/10 transition-all hover:-translate-y-0.5"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  <path d="M8 7h8M8 11h8" />
+                </svg>
+                Resource Management
+              </Link>
+
               <Link
                 href="/admin/reviews"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-lg shadow-black/10 transition-all"
@@ -384,11 +407,11 @@ export default function AdminPage() {
               <button
                 onClick={handleSync}
                 disabled={syncing}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#f8bd35] hover:bg-[#edaf22] text-[#081f42] font-bold text-sm shadow-lg shadow-black/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm shadow-lg shadow-black/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {syncing ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-[#081f42] border-t-transparent rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     Syncing Users...
                   </>
                 ) : (
